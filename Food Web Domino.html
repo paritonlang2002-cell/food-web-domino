@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Food Web Domino</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #080e12;
+            color: #ffffff;
+        }
+
+        .game-container {
+            width: 100%;
+            padding: 25px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .game-card {
+            width: min(100%, 1100px);
+            padding: 35px;
+            background: #121e25;
+            border: 1px solid #263b43;
+            border-radius: 20px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .header h1 {
+            font-size: clamp(25px, 4vw, 36px);
+            font-weight: 600;
+            letter-spacing: 1px;
+            color: #79e0b2;
+        }
+
+        .header p {
+            margin-top: 12px;
+            color: #a9bdc4;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .stat-box {
+            padding: 15px 10px;
+            text-align: center;
+            background: #1a2c34;
+            border: 1px solid #30464e;
+            border-radius: 12px;
+        }
+
+        .stat-box span {
+            display: block;
+            color: #9eb5bd;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+
+        .stat-box strong {
+            font-size: 24px;
+            color: #79e0b2;
+        }
+
+        .ecosystem {
+            position: relative;
+            width: 100%;
+            min-height: 410px;
+            padding: 25px 10px;
+            overflow: hidden;
+            background: #0b171c;
+            border: 1px solid #263b43;
+            border-radius: 15px;
+        }
+
+        .ecosystem svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .connection {
+            fill: none;
+            stroke: #577b75;
+            stroke-width: 2.5;
+            opacity: 0.7;
+            transition: opacity 0.3s, stroke 0.3s;
+        }
+
+        .connection.affected {
+            stroke: #ff7272;
+            stroke-dasharray: 7 6;
+            opacity: 0.9;
+        }
+
+        .connection.removed {
+            opacity: 0;
+        }
+
+        .species-grid {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            min-height: 360px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 18px;
+            align-items: center;
+            justify-items: center;
+        }
+
+        .species {
+            width: min(100%, 190px);
+            min-height: 105px;
+            padding: 13px 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
+            text-align: center;
+            background: #1b3038;
+            border: 2px solid #42645f;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: transform 0.25s, border 0.25s, background 0.25s;
+        }
+
+        .species:hover:not(.removed) {
+            transform: translateY(-4px);
+            border-color: #79e0b2;
+        }
+
+        .species.selected {
+            border-color: #ffb45e;
+            background: #3b3021;
+            box-shadow: 0 0 18px rgba(255, 180, 94, 0.2);
+        }
+
+        .species .emoji {
+            font-size: 30px;
+        }
+
+        .species strong {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .species small {
+            color: #a9bdc4;
+            font-size: 11px;
+        }
+
+        .species.removed {
+            opacity: 0.22;
+            filter: grayscale(1);
+            border-style: dashed;
+            cursor: not-allowed;
+            transform: scale(0.95);
+        }
+
+        .species.affected-species {
+            border-color: #ff7272;
+            background: #382328;
+            animation: ripple 1.2s ease-in-out infinite alternate;
+        }
+
+        @keyframes ripple {
+            from {
+                box-shadow: 0 0 4px rgba(255, 114, 114, 0.1);
+            }
+
+            to {
+                box-shadow: 0 0 17px rgba(255, 114, 114, 0.45);
+            }
+        }
+
+        .instructions {
+            margin: 22px 0;
+            padding: 17px;
+            text-align: center;
+            color: #b6cbd0;
+            background: #1a2c34;
+            border-radius: 12px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 13px 24px;
+            border: none;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .remove-btn {
+            background: #ff7272;
+            color: #1c1010;
+        }
+
+        .remove-btn:hover {
+            background: #ff9393;
+            transform: translateY(-2px);
+        }
+
+        .reset-btn {
+            background: #29434b;
+            color: #ffffff;
+            border: 1px solid #49646b;
+        }
+
+        .reset-btn:hover {
+            background: #365861;
+            transform: translateY(-2px);
+        }
+
+        .remove-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .results {
+            margin-top: 25px;
+            padding: 20px;
+            background: #0b171c;
+            border: 1px solid #30464e;
+            border-radius: 12px;
+        }
+
+        .results h2 {
+            margin-bottom: 12px;
+            font-size: 17px;
+            color: #79e0b2;
+        }
+
+        .results p {
+            color: #b6cbd0;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+            color: #a9bdc4;
+            font-size: 12px;
+        }
+
+        .legend span {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .legend i {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .healthy {
+            background: #79e0b2;
+        }
+
+        .affected {
+            background: #ff7272;
+        }
+
+        .unavailable {
+            background: #777777;
+        }
+
+        @media (max-width: 650px) {
+            .game-container {
+                padding: 12px;
+            }
+
+            .game-card {
+                padding: 20px 12px;
+            }
+
+            .ecosystem {
+                min-height: 390px;
+                padding: 15px 5px;
+            }
+
+            .species-grid {
+                min-height: 350px;
+                gap: 10px 5px;
+            }
+
+            .species {
+                min-height: 95px;
+                padding: 8px 3px;
+            }
+
+            .species .emoji {
+                font-size: 25px;
+            }
+
+            .species strong {
+                font-size: 11px;
+            }
+
+            .species small {
+                font-size: 9px;
+            }
+
+            .stats {
+                gap: 7px;
+            }
+
+            .stat-box {
+                padding: 12px 5px;
+            }
+
+            .stat-box strong {
+                font-size: 20px;
+            }
+
+            .stat-box span {
+                font-size: 10px;
+            }
+
+            button {
+                padding: 12px 16px;
+            }
+        }
+
+        @media (max-width: 380px) {
+            .species strong {
+                font-size: 10px;
+            }
+
+            .species small {
+                font-size: 8px;
+            }
+
+            .species .emoji {
+                font-size: 22px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <main class="game-container">
+
+        <div class="game-card">
+
+            <header class="header">
+                <h1>Food Web Domino</h1>
+                <p>Remove one species and watch the effects ripple through the ecosystem.</p>
+            </header>
+
+            <section class="stats">
+
+                <div class="stat-box">
+                    <span>Living Species</span>
+                    <strong id="livingCount">9</strong>
+                </div>
+
+                <div class="stat-box">
+                    <span>Affected Species</span>
+                    <strong id="affectedCount">0</strong>
+                </div>
+
+                <div class="stat-box">
+                    <span>Species Removed</span>
+                    <strong id="removedCount">0</strong>
+                </div>
+
+            </section>
+
+            <section class="ecosystem">
+
+                <svg viewBox="0 0 900 360" preserveAspectRatio="none">
+
+                    <path class="connection" data-from="grass" data-to="rabbit"
+                        d="M450 55 L150 175" />
+
+                    <path class="connection" data-from="grass" data-to="grasshopper"
+                        d="M450 55 L450 175" />
+
+                    <path class="connection" data-from="grass" data-to="mouse"
+                        d="M450 55 L750 175" />
+
+                    <path class="connection" data-from="rabbit" data-to="fox"
+                        d="M150 175 L150 300" />
+
+                    <path class="connection" data-from="mouse" data-to="snake"
+                        d="M750 175 L750 300" />
+
+                    <path class="connection" data-from="grasshopper" data-to="frog"
+                        d="M450 175 L450 300" />
+
+                    <path class="connection" data-from="frog" data-to="snake"
+                        d="M450 300 L750 300" />
+
+                    <path class="connection" data-from="snake" data-to="eagle"
+                        d="M750 300 L600 175" />
+
+                    <path class="connection" data-from="rabbit" data-to="eagle"
+                        d="M150 175 L600 175" />
+
+                    <path class="connection" data-from="fox" data-to="eagle"
+                        d="M150 300 L600 175" />
+
+                    <path class="connection" data-from="grasshopper" data-to="bird"
+                        d="M450 175 L150 300" />
+
+                </svg>
+
+                <div class="species-grid">
+
+                    <div class="species" data-id="grass" style="grid-area: 1 / 2;">
+                        <span class="emoji">🌿</span>
+                        <strong>Grass</strong>
+                        <small>Producer</small>
+                    </div>
+
+                    <div class="species" data-id="rabbit" style="grid-area: 2 / 1;">
+                        <span class="emoji">🐇</span>
+                        <strong>Rabbit</strong>
+                        <small>Primary consumer</small>
+                    </div>
+
+                    <div class="species" data-id="grasshopper" style="grid-area: 2 / 2;">
+                        <span class="emoji">🦗</span>
+                        <strong>Grasshopper</strong>
+                        <small>Primary consumer</small>
+                    </div>
+
+                    <div class="species" data-id="mouse" style="grid-area: 2 / 3;">
+                        <span class="emoji">🐭</span>
+                        <strong>Mouse</strong>
+                        <small>Primary consumer</small>
+                    </div>
+
+                    <div class="species" data-id="fox" style="grid-area: 3 / 1;">
+                        <span class="emoji">🦊</span>
+                        <strong>Fox</strong>
+                        <small>Secondary consumer</small>
+                    </div>
+
+                    <div class="species" data-id="frog" style="grid-area: 3 / 2;">
+                        <span class="emoji">🐸</span>
+                        <strong>Frog</strong>
+                        <small>Secondary consumer</small>
+                    </div>
+
+                    <div class="species" data-id="snake" style="grid-area: 3 / 3;">
+                        <span class="emoji">🐍</span>
+                        <strong>Snake</strong>
+                        <small>Secondary consumer</small>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <div class="legend">
+                <span><i class="healthy"></i> Healthy</span>
+                <span><i class="affected"></i> Affected</span>
+                <span><i class="unavailable"></i> Removed</span>
+            </div>
+
+            <div class="instructions" id="instructions">
+                Select a species in the food web and remove it to discover how other populations are affected.
+            </div>
+
+            <div class="controls">
+
+                <button class="remove-btn" id="removeBtn" disabled>
+                    Remove Species
+                </button>
+
+                <button class="reset-btn" id="resetBtn">
+                    Reset Ecosystem
+                </button>
+
+            </div>
+
+            <section class="results">
+
+                <h2>Ecosystem Impact</h2>
+
+                <p id="resultText">
+                    The ecosystem is currently balanced. Select a species to begin the experiment.
+                </p>
+
+            </section>
+
+        </div>
+
+    </main>
+
+    <script>
+        const species = {
+            grass: {
+                name: "Grass",
+                role: "Producer",
+                emoji: "🌿",
+                effects: ["rabbit", "grasshopper", "mouse"]
+            },
+
+            rabbit: {
+                name: "Rabbit",
+                role: "Primary consumer",
+                emoji: "🐇",
+                effects: ["fox", "eagle"]
+            },
+
+            grasshopper: {
+                name: "Grasshopper",
+                role: "Primary consumer",
+                emoji: "🦗",
+                effects: ["frog", "bird"]
+            },
+
+            mouse: {
+                name: "Mouse",
+                role: "Primary consumer",
+                emoji: "🐭",
+                effects: ["snake", "eagle"]
+            },
+
+            fox: {
+                name: "Fox",
+                role: "Secondary consumer",
+                emoji: "🦊",
+                effects: ["eagle"]
+            },
+
+            frog: {
+                name: "Frog",
+                role: "Secondary consumer",
+                emoji: "🐸",
+                effects: ["snake"]
+            },
+
+            snake: {
+                name: "Snake",
+                role: "Secondary consumer",
+                emoji: "🐍",
+                effects: ["eagle"]
+            },
+
+            bird: {
+                name: "Bird",
+                role: "Secondary consumer",
+                emoji: "🐦",
+                effects: ["eagle"]
+            },
+
+            eagle: {
+                name: "Eagle",
+                role: "Apex predator",
+                emoji: "🦅",
+                effects: []
+            }
+        };
+
+        const elements = document.querySelectorAll(".species");
+        const connections = document.querySelectorAll(".connection");
+
+        const livingCount = document.getElementById("livingCount");
+        const affectedCount = document.getElementById("affectedCount");
+        const removedCount = document.getElementById("removedCount");
+
+        const removeBtn = document.getElementById("removeBtn");
+        const resetBtn = document.getElementById("resetBtn");
+
+        const instructions = document.getElementById("instructions");
+        const resultText = document.getElementById("resultText");
+
+        let selectedSpecies = null;
+        let removedSpecies = new Set();
+        let affectedSpecies = new Set();
+
+        elements.forEach(element => {
+            element.addEventListener("click", () => {
+
+                const id = element.dataset.id;
+
+                if (removedSpecies.has(id)) {
+                    return;
+                }
+
+                selectedSpecies = id;
+
+                elements.forEach(item => {
+                    item.classList.remove("selected");
+                });
+
+                element.classList.add("selected");
+
+                removeBtn.disabled = false;
+
+                instructions.textContent =
+                    species[id].emoji + " " +
+                    species[id].name +
+                    " selected. Remove it to observe the ecological consequences.";
+
+                resultText.textContent =
+                    species[id].name +
+                    " is a " +
+                    species[id].role.toLowerCase() +
+                    ". Removing it may affect other organisms in the food web.";
+            });
+        });
+
+        function calculateImpact(id) {
+
+            let affected = new Set();
+
+            function trace(current) {
+
+                species[current].effects.forEach(next => {
+
+                    if (
+                        !removedSpecies.has(next) &&
+                        !affected.has(next)
+                    ) {
+                        affected.add(next);
+                        trace(next);
+                    }
+
+                });
+
+            }
+
+            trace(id);
+
+            return affected;
+        }
+
+        function updateEcosystem() {
+
+            elements.forEach(element => {
+
+                const id = element.dataset.id;
+
+                element.classList.remove(
+                    "removed",
+                    "affected-species"
+                );
+
+                if (removedSpecies.has(id)) {
+                    element.classList.add("removed");
+                }
+
+                else if (affectedSpecies.has(id)) {
+                    element.classList.add("affected-species");
+                }
+
+            });
+
+            connections.forEach(connection => {
+
+                const from = connection.dataset.from;
+                const to = connection.dataset.to;
+
+                connection.classList.remove(
+                    "affected",
+                    "removed"
+                );
+
+                if (
+                    removedSpecies.has(from) ||
+                    removedSpecies.has(to)
+                ) {
+                    connection.classList.add("removed");
+                }
+
+                else if (
+                    affectedSpecies.has(from) ||
+                    affectedSpecies.has(to)
+                ) {
+                    connection.classList.add("affected");
+                }
+
+            });
+
+            livingCount.textContent =
+                Object.keys(species).length - removedSpecies.size;
+
+            affectedCount.textContent =
+                affectedSpecies.size;
+
+            removedCount.textContent =
+                removedSpecies.size;
+        }
+
+        removeBtn.addEventListener("click", () => {
+
+            if (!selectedSpecies) {
+                return;
+            }
+
+            const id = selectedSpecies;
+
+            removedSpecies.add(id);
+
+            affectedSpecies = calculateImpact(id);
+
+            updateEcosystem();
+
+            const affectedNames = [...affectedSpecies].map(
+                item => species[item].name
+            );
+
+            if (affectedNames.length > 0) {
+
+                resultText.textContent =
+                    species[id].name +
+                    " has been removed. The disruption can spread through the food web, potentially affecting: " +
+                    affectedNames.join(", ") +
+                    ". These are possible indirect effects, not guaranteed population outcomes.";
+
+            } else {
+
+                resultText.textContent =
+                    species[id].name +
+                    " has been removed. No further connected species are currently identified as affected.";
+
+            }
+
+            instructions.textContent =
+                "The ecosystem has changed. Select another living species to continue the experiment.";
+
+            selectedSpecies = null;
+
+            removeBtn.disabled = true;
+
+        });
+
+        resetBtn.addEventListener("click", () => {
+
+            removedSpecies.clear();
+            affectedSpecies.clear();
+
+            selectedSpecies = null;
+
+            elements.forEach(element => {
+                element.classList.remove(
+                    "selected",
+                    "removed",
+                    "affected-species"
+                );
+            });
+
+            connections.forEach(connection => {
+                connection.classList.remove(
+                    "affected",
+                    "removed"
+                );
+            });
+
+            removeBtn.disabled = true;
+
+            instructions.textContent =
+                "Select a species in the food web and remove it to discover how other populations are affected.";
+
+            resultText.textContent =
+                "The ecosystem is currently balanced. Select a species to begin the experiment.";
+
+            updateEcosystem();
+
+        });
+
+        updateEcosystem();
+    </script>
+
+</body>
+
+</html>
